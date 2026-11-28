@@ -51,7 +51,7 @@ export function createHandler({ adapters, cache = createCache(), allowedOrigin =
       } catch (err) {
         const status = err.status === 429 ? 503 : 502;
         return json(status, { error: 'upstream', upstreamStatus: err.status ?? null }, origin,
-          status === 503 ? { 'Retry-After': '30' } : {});
+          status === 503 ? { 'Retry-After': String(err.retryAfter ?? 30) } : {});
       }
     }
 

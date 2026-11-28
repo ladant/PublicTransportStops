@@ -140,11 +140,11 @@ function groupHtml(g, title, now) {
   if (g.mode === 'collapsed') {
     body = `<div class="summary">${g.summary.length
       ? g.summary.map((r) => `<span class="chip">${badge(r, true)} ${formatTimes(r.times.slice(0, 1), now)[0].text}</span>`).join('')
-      : '<span class="muted">nic v příštích 90 min</span>'}</div>`;
+      : '<span class="muted">nic v příštích 60 min</span>'}</div>`;
   } else if (g.rows.length) {
     body = `<ul>${g.rows.map((r) => rowHtml(r, g, now)).join('')}</ul>`;
   } else {
-    body = `<p class="muted none">${g.hasFavLine && !g.fav ? 'Oblíbené linky teď nejedou.' : 'V příštích 90 min nic.'}</p>`;
+    body = `<p class="muted none">${g.hasFavLine && !g.fav ? 'Oblíbené linky teď nejedou.' : 'V příštích 60 min nic.'}</p>`;
   }
   const more = g.more > 0 && !g.expanded && g.mode !== 'collapsed' ? `<button class="more" data-toggle="${esc(g.key)}">Další linky (${g.more})</button>` : '';
   return `<section class="group${g.fav || g.hasFavLine ? ' fav' : ''} m-${g.mode}">${head}${body}${more}</section>`;
@@ -185,7 +185,7 @@ function renderBoard() {
   if (store.view === 'list') {
     const rows = flatDepartures(node, app.data.departures, store.favs(), { now, onlyFavs: store.onlyFavs });
     board.innerHTML = rows.length ? listHtml(rows, now)
-      : `<p class="empty">${store.onlyFavs ? 'Žádné oblíbené odjezdy. Vypněte „Jen oblíbené“ nebo přidejte hvězdičku.' : 'V příštích 90 minutách odtud nic neodjíždí.'}</p>`;
+      : `<p class="empty">${store.onlyFavs ? 'Žádné oblíbené odjezdy. Vypněte „Jen oblíbené“ nebo přidejte hvězdičku.' : 'V příštích 60 minutách odtud nic neodjíždí.'}</p>`;
     return;
   }
   const groups = groupDepartures(node, app.data.departures, store.favs(), { now, onlyFavs: store.onlyFavs, expanded: app.expanded });
@@ -194,7 +194,7 @@ function renderBoard() {
     return;
   }
   if (groups.every((g) => g.empty)) {
-    board.innerHTML = '<p class="empty">V příštích 90 minutách odtud nic neodjíždí.</p>';
+    board.innerHTML = '<p class="empty">V příštích 60 minutách odtud nic neodjíždí.</p>';
     return;
   }
   board.innerHTML = groups.map((g) => groupHtml(g, c.name, now)).join('');

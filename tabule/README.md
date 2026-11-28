@@ -5,7 +5,7 @@ Návrh a rozsah: dokument „MHD tabule odjezdů – návrh v1“. Pilot je Prah
 Se zbytkem repozitáře („Co pojede?“) nesdílí kód ani nasazení.
 
 ```
-telefon (PWA)  ──/v1/departures──►  proxy (serverless, cache 30 s)  ──►  Golemio API (PID)
+telefon (PWA)  ──/v1/departures──►  proxy (serverless, cache 45 s)  ──►  Golemio API (PID)
      │                                 jediné místo s API klíči           později STIB, De Lijn, TEC…
      └── data/stops-pid.json (uzly a sloupky, 0,3 MB gzip, z data.pid.cz)
 ```
@@ -13,7 +13,7 @@ telefon (PWA)  ──/v1/departures──►  proxy (serverless, cache 30 s)  �
 | Cesta | Obsah |
 | --- | --- |
 | `proxy/handler.js` | obecný fetch handler: `/v1/departures`, `/v1/health`, validace, CORS |
-| `proxy/cache.js` | sdílená cache (TTL 30 s), jedno volání dopravce pro souběžné dotazy, při chybě starší data do 5 min |
+| `proxy/cache.js` | sdílená cache (TTL 45 s), jedno volání dopravce pro souběžné dotazy, při chybě starší data do 5 min |
 | `proxy/format.js` | sjednocený formát odjezdů pro všechny dopravce |
 | `proxy/adapters/pid.js` | Praha přes Golemio `/v2/pid/departureboards` |
 | `proxy/adapters/mock.js` | vymyšlené odjezdy pro vývoj bez klíče |
@@ -25,20 +25,24 @@ telefon (PWA)  ──/v1/departures──►  proxy (serverless, cache 30 s)  �
 | `web/src/main.js` | obrazovka, přepínání swipem/šipkami, obnovení 25 s při otevřené aplikaci |
 | `web/public/sw.js` | offline: aplikace a zastávky z cache, odjezdy vždy ze sítě |
 
-## Zátěž Golemia
+## Golemio: co je ověřeno naživo (28. 11. 2026)
 
-Golemio se neptá každý telefon. Proxy drží odjezdy 30 s a souběžné dotazy na stejný uzel spojí,
-takže na Golemio jdou nejvýš 2 dotazy za minutu na uzel, který má někdo právě otevřený – ať ho
-sleduje jeden člověk nebo tisíc. Zátěž tedy roste s počtem různých sledovaných zastávek, ne s počtem
-telefonů. Na Cloudflare to zajišťuje jedna globální instance proxy (Durable Object); Cache API by
-sdílelo jen v rámci datacentra a na `*.workers.dev` nefunguje vůbec.
+- Tvar odpovědi `/v2/pid/departureboards` sedí s dokumentací; hlavička `X-Access-Token`, parametr `ids[]`.
+  Golemio samo cachuje 5 s (`s-maxage=5`).
+- **Strop 100 odjezdů na dotaz**, ať je `limit` jakýkoli, řazených podle času přes všechny sloupky dohromady;
+  stránkovat nejde. U velkého uzlu (Karlovo náměstí) by 100 odjezdů pokrylo jen ~18 minut, proto adaptér
+  dělí sloupky do dotazů podle zapamatovaných velikostí a dotaz na stropu rozpůlí.
+- **Limit klíče: 20 dotazů za ~10–12 s**, pak `429` s `Retry-After` (~8 s). Adaptér hlídá vlastní rozpočet
+  (18 dotazů za 12 s) a po 429 nevolá nic, dokud neuplyne pauza; proxy pak odpoví starší cache nebo 503.
+- Cena jednoho uzlu v dotazech na Golemio při horizontu 60 minut: klidný uzel (Bulovka, 5 sloupků) 1,
+  Václavské náměstí a Anděl 3–4, Karlovo náměstí poprvé 12 a pak ~7. Cache drží odjezdy 45 s a souběžné
+  dotazy spojí, takže se to platí jednou za 45 s na uzel, ať ho sleduje kolik lidí chce.
 
-Kdyby uživatelů byly stovky a rozptýlených zastávek moc, další krok je celosíťový feed:
-proxy jednou za 20–30 s stáhne GTFS Realtime celé PID a odjezdy spočítá sama z jízdního řádu
-(~3 dotazy za minutu bez ohledu na počet uživatelů, formát pro telefon se nemění).
-
-Limity bezplatného Cloudflare: 100 000 dotazů denně na Worker i na Durable Object, tj. zhruba
-20 000 otevření aplikace na pár minut.
+Z toho plyne **strop pro jeden klíč: zhruba 10–20 různých uzlů sledovaných zároveň** (podle jejich velikosti).
+Na provoz pro veřejnost to nestačí: buď vyšší limit od Golemia, nebo celosíťový feed (GTFS Realtime celé PID
+jednou za 20–30 s, odjezdy se počítají v proxy z jízdního řádu, ~3 dotazy za minutu bez ohledu na počet uživatelů;
+formát pro telefon se nemění). Na Cloudflare zajišťuje sdílení cache jedna globální instance proxy
+(Durable Object); Cache API by sdílelo jen v rámci datacentra a na `*.workers.dev` nefunguje.
 
 ## Vývoj
 
@@ -86,5 +90,5 @@ Se skutečnými daty: `GOLEMIO_API_KEY=… npm run dev:proxy` (klíč zdarma po 
 - klíč Golemio, ověřit skutečný tvar odpovědi a limity (adaptér je napsaný podle dokumentace, netestovaný naživo)
 - nasadit proxy a aplikaci, test na iPhonu a Androidu (poloha, ukládání, návrat do aplikace)
 - denní obnova `stops-pid.json` v CI
-- při stovkách uživatelů: celosíťový GTFS Realtime feed místo dotazů po zastávkách (viz Zátěž Golemia)
+- před veřejným provozem: zeptat se Golemia na vyšší limit klíče, nebo přejít na celosíťový GTFS Realtime feed (viz Golemio výše)
 - Belgie: adaptéry za stejným formátem (`region=be`), seznam zastávek z GTFS

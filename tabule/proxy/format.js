@@ -29,8 +29,9 @@ export function routeType(n) {
 }
 
 export class UpstreamError extends Error {
-  constructor(status, message) {
+  constructor(status, message, retryAfter = null) {
     super(message ?? `upstream ${status}`);
     this.status = status;
+    this.retryAfter = retryAfter; // sekundy, u 429
   }
 }
