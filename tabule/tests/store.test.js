@@ -35,3 +35,15 @@ test('oblíbené a režim zobrazení přežijí', () => {
   store.view = 'list';
   assert.equal(JSON.parse(mem.get('tabule:v1')).view, 'list');
 });
+
+test('záloha a obnovení přes store', () => {
+  const text = JSON.stringify(store.exportBackup());
+  store.toggleFav('line', 'a|24');           // po záloze něco změnit
+  store.togglePlace({ id: 999, name: 'Nové místo', lat: 50, lon: 14 });
+  const r = store.importBackup(text);
+  assert.equal(r.ok, true);
+  assert.ok(store.favs().lines.has('a|24'), 'obnovení nic nemaže');
+  assert.ok(store.places.some((p) => p.id === 999));
+  assert.equal(JSON.parse(mem.get('tabule:v1')).places.some((p) => p.id === 999), true, 'uloženo');
+  assert.equal(store.importBackup('nesmysl').ok, false);
+});

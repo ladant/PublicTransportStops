@@ -4,6 +4,7 @@ import {
   stopKey, lineKey, stopBatches,
 } from './core.js';
 import { store } from './store.js';
+import { backupFileName } from './backup.js';
 
 const API = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '');
 const REFRESH_MS = 25_000;
@@ -268,6 +269,52 @@ $('results').addEventListener('click', (e) => {
   setPosition({ lat: hit.lat, lon: hit.lon, at: Date.now(), manual: true });
 });
 
+// ---------- záloha oblíbených ----------
+
+let toastTimer = 0;
+function flash(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
+}
+
+// Na telefonu přes systémové „Sdílet“ (uložit do Souborů, poslat si), jinak běžné stažení souboru.
+$('backup-btn').addEventListener('click', async () => {
+  const name = backupFileName();
+  const file = new File([JSON.stringify(store.exportBackup(), null, 2)], name, { type: 'application/json' });
+  try {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Záloha oblíbených' });
+      flash('Záloha připravena.');
+      return;
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return; // zavřel okno sdílení
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  flash(`Záloha stažena: ${name}`);
+});
+
+$('restore-btn').addEventListener('click', () => $('restore-file').click());
+$('restore-file').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const result = store.importBackup(await file.text());
+  if (!result.ok) { flash(result.error); return; }
+  const { stops, lines, places } = result.added;
+  flash(stops + lines + places ? `Obnoveno: ${lines} linek, ${stops} směrů, ${places} míst přidáno.` : 'Záloha obnovena, nic nového k přidání.');
+  render();
+});
+
 // ---------- ovládání ----------
 
 $('search-btn').addEventListener('click', () => openSearch($('search').hidden));
@@ -355,6 +402,9 @@ window.addEventListener('online', refresh);
   }
   if (!app.position?.manual) locate();
 })();
+
+// Požádat prohlížeč, aby oblíbené neodklízel při nedostatku místa (Safari to nemusí umět, nevadí).
+navigator.storage?.persist?.().catch(() => {});
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

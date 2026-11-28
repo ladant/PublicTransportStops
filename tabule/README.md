@@ -82,6 +82,9 @@ Se skutečnými daty: `GOLEMIO_API_KEY=… npm run dev:proxy` (klíč zdarma po 
 - „Uložit místo“: celá zastávka jako oblíbená; uložená místa jsou tlačítka pod lištou a jedním klepnutím
   se přepne na ně, i když u nich ještě nejsi. Ručně vybrané místo se nepamatuje: po novém otevření nebo
   po 10 minutách mimo aplikaci se zase začne u GPS
+- záloha: v patičce „Zálohovat“ uloží oblíbené, uložená místa a zobrazení do souboru `odjezdy-zaloha-RRRR-MM-DD.json`
+  (na telefonu přes „Sdílet“ → Soubory), „Obnovit ze zálohy“ je načte zpět a přidá k těm, které v aplikaci už jsou.
+  Záloha se hodí při změně adresy aplikace, při přechodu ze Safari na aplikaci na ploše a kdyby prohlížeč smazal data
 - bez sítě poslední data s časem; zakázaná poloha → hledání zastávky; prázdný stav „nic neodjíždí“
 - poslední poloha a zastávka se ukáže hned při otevření, GPS ji pak upřesní
 

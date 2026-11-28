@@ -1,4 +1,6 @@
 // Vše, co se ukládá v telefonu (localStorage). Bez účtu; při nedostupném úložišti aplikace jen nic nepamatuje.
+import { createBackup, parseBackup, mergeBackup } from './backup.js';
+
 const KEY = 'tabule:v1';
 
 function read() {
@@ -12,6 +14,16 @@ function save() {
 }
 
 export const store = {
+  // Záloha oblíbených do souboru a obnovení z něj (slučuje, nic nemaže), viz backup.js.
+  exportBackup() { return createBackup(state); },
+  importBackup(text) {
+    const parsed = parseBackup(text);
+    if (!parsed.ok) return parsed;
+    const merged = mergeBackup(state, parsed.backup);
+    state = merged.state;
+    save();
+    return { ok: true, added: merged.added };
+  },
   favs() {
     return { stops: new Set(state.favStops ?? []), lines: new Set(state.favLines ?? []) };
   },

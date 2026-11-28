@@ -41,7 +41,15 @@
   <main id="board" aria-live="polite"></main>
   <nav id="dots" class="dots" aria-label="Pořadí zastávky"></nav>
 
-  <footer class="foot">Data © PID / Golemio · <span id="status"></span></footer>
+  <footer class="foot">
+    <div>Data © PID / Golemio · <span id="status"></span></div>
+    <div class="backup">Oblíbené:
+      <button id="backup-btn" class="linkbtn">Zálohovat</button> ·
+      <button id="restore-btn" class="linkbtn">Obnovit ze zálohy</button>
+      <input id="restore-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

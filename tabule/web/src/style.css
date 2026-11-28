@@ -93,3 +93,8 @@ main { flex: 1; padding: 0 12px; touch-action: pan-y; }
 
 .foot { text-align: center; color: var(--muted); font-size: .78rem; padding: 4px 12px 12px; }
 .foot .warn { color: var(--warn); font-weight: 600; }
+
+.backup { margin-top: 4px; }
+.linkbtn { border: 0; background: none; padding: 6px 2px; color: var(--accent); font-size: inherit; text-decoration: underline; }
+.toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px);
+  background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: .9rem; box-shadow: 0 4px 16px rgba(0,0,0,.25); z-index: 10; }
