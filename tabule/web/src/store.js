@@ -36,6 +36,16 @@ export const store = {
   },
   get onlyFavs() { return Boolean(state.onlyFavs); },
   set onlyFavs(v) { state.onlyFavs = v; save(); },
+  // Připnuté spoje (dnešní, krátkodobé): nejvýš 6, nezálohují se.
+  get pins() { return state.pins ?? []; },
+  addPin(pin) {
+    if (this.pins.some((p) => p.id === pin.id)) return false;
+    state.pins = [...this.pins, pin].slice(-6);
+    save();
+    return true;
+  },
+  removePin(id) { state.pins = this.pins.filter((p) => p.id !== id); save(); },
+  updatePin(id, patch) { state.pins = this.pins.map((p) => (p.id === id ? { ...p, ...patch } : p)); save(); },
   get view() { return state.view === 'list' ? 'list' : 'groups'; },
   set view(v) { state.view = v; save(); },
   // Poslední poloha z GPS. Ručně vybrané místo (hledání, uložené místo) se nepamatuje:

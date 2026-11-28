@@ -31,6 +31,7 @@
     <button id="reload" class="tool" aria-label="Obnovit">⟳</button>
   </div>
   <div id="places" class="places" hidden></div>
+  <div id="pins" class="pins" hidden aria-label="Připnuté spoje"></div>
 
   <div id="search" class="search" hidden>
     <input id="q" type="search" placeholder="Název zastávky" autocomplete="off" enterkeyhint="search">
@@ -43,12 +44,14 @@
 
   <footer class="foot">
     <div>Data © PID / Golemio · <span id="status"></span></div>
+    <p class="legend"><span class="dg">●</span> živě · <i>kurzíva</i> podle jízdního řádu · <sup>+2</sup> zpoždění v minutách, v čase už započítané<br>Klepnutím na spoj uvidíte detail, podržením ho připnete nahoru.</p>
     <div class="backup">Oblíbené:
       <button id="backup-btn" class="linkbtn">Zálohovat</button> ·
       <button id="restore-btn" class="linkbtn">Obnovit ze zálohy</button>
       <input id="restore-file" type="file" accept=".json,application/json" hidden>
     </div>
   </footer>
+  <div id="sheet" class="sheet" hidden><div class="sheet-card" id="sheet-body"></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="./src/main.js"></script>
 </body>

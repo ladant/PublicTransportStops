@@ -28,7 +28,7 @@ export function mockAdapter({ now = Date.now } = {}) {
             const realtime = (k + h) % 3 !== 0;
             const delay = realtime ? ((h + k * 37) % 5) * 60 - 30 : null;
             out.push({
-              stop, platform: null, line: l.line, type: l.type, headsign: l.headsign,
+              stop, platform: null, line: l.line, type: l.type, trip: `${l.line}_${hash(stop + t) % 10000}_mock`, headsign: l.headsign,
               scheduled: new Date(t).toISOString(),
               predicted: realtime ? new Date(t + delay * 1000).toISOString() : null,
               delay, realtime, canceled: false, night: false,

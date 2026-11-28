@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   distance, nearestNodes, normalize, searchNodes, groupDepartures, formatTimes, subLabel, age, formatDistance, stopBatches,
-  lineKey, stopKey, nodeHasFavs, flatDepartures, placeOf,
+  lineKey, stopKey, nodeHasFavs, flatDepartures, placeOf, makePin, pinId, pinStatus, countdownExact,
 } from '../web/src/core.js';
 
 const st = (id, p, t, d, n) => ({ g: [id], p, t, d, ...(n ? { n } : {}) });
@@ -193,4 +193,67 @@ test('uložené místo si pamatuje část uzlu, ke které se přepíná', () => 
   assert.deepEqual(placeOf(bulovka, 'Bulovka'), { id: 54, name: 'Bulovka', lat: 50.1166, lon: 14.4678 });
   const p = placeOf(hellichova, 'Tyršův dům');
   assert.equal(nearestNodes(nodes, p.lat, p.lon, 1)[0].name, 'Tyršův dům');
+});
+
+// ---- připnuté spoje ----
+const tripDep = (min, extra = {}) => ({ stop: 'U54Z1P', line: '24', type: 'tram', headsign: 'Spořilov', trip: '24_9985_261128', scheduled: at(min), predicted: null, delay: null, realtime: false, canceled: false, ...extra });
+const infoOf = (d) => ({ stopId: d.stop, trip: d.trip, line: d.line, type: d.type, headsign: d.headsign, label: 'Bulovka A', scheduled: d.scheduled, t: Date.parse(d.predicted ?? d.scheduled) });
+const pin24 = makePin(infoOf(tripDep(10, { predicted: at(12), delay: 120, realtime: true })));
+
+test('připnutý spoj: ID podle sloupku a ID spoje, bez ID podle linky, cíle a času', () => {
+  assert.equal(pin24.id, 'U54Z1P|24_9985_261128');
+  assert.equal(pin24.lastT, now + 12 * 60_000);
+  assert.equal(pinId({ stop: 'S', line: '3', headsign: 'X', scheduled: 'T' }), 'S|3>X@T');
+  assert.equal(pinId(infoOf(tripDep(1))), pinId({ stopId: 'U54Z1P', trip: '24_9985_261128' }));
+});
+
+test('pinStatus: jede, zpoždění se sleduje, odpočet jde k předpovězenému času', () => {
+  const st = pinStatus(pin24, [tripDep(5, { trip: 'dřívější' }), tripDep(9, { trip: 'jiný' }), tripDep(10, { predicted: at(14), delay: 240, realtime: true })], { now });
+  assert.equal(st.state, 'ok');
+  assert.equal(st.t, now + 14 * 60_000, 'skutečný odjezd, ne jízdní řád');
+  assert.equal(st.delay, 240);
+  assert.equal(st.scheduled, now + 10 * 60_000);
+});
+
+test('pinStatus: zrušený spoj zůstane 10 minut po plánovaném čase, pak se zahodí', () => {
+  const dep = tripDep(10, { canceled: true });
+  assert.equal(pinStatus(pin24, [dep], { now }).state, 'canceled');
+  assert.equal(pinStatus(pin24, [dep], { now: now + 15 * 60_000 }).state, 'canceled');
+  assert.equal(pinStatus(pin24, [dep], { now: now + 21 * 60_000 }).state, 'done');
+});
+
+test('pinStatus: odjel / zmizel z tabule / bez spojení', () => {
+  assert.equal(pinStatus(pin24, [], { now: now + 12 * 60_000 }).state, 'done', 'v čase odjezdu z tabule zmizí = odjel');
+  assert.equal(pinStatus(pin24, [tripDep(-2, { predicted: at(-3), realtime: true })], { now: now + 13 * 60_000 }).state, 'done');
+  const ok = pinStatus(pin24, [tripDep(10, { predicted: at(12), delay: 120, realtime: true })], { now: now + 12 * 60_000 + 10_000 });
+  assert.deepEqual([ok.state, countdownExact(ok.t, now + 12 * 60_000 + 10_000)], ['ok', 'odjíždí'], 'pár vteřin po nule ještě "odjíždí"');
+  assert.equal(pinStatus(pin24, [tripDep(10, { predicted: at(12), delay: 120, realtime: true })], { now: now + 12 * 60_000 + 25_000 }).state, 'done', 'po 20 s od nuly pryč');
+  const missing = pinStatus(pin24, [tripDep(30, { trip: 'jiný' })], { now: now + 2 * 60_000 });
+  assert.equal(missing.state, 'missing', 'dlouho před odjezdem zmizel: zrušen nebo vypadl z dat');
+  assert.equal(missing.t, now + 12 * 60_000);
+  const stale = pinStatus(pin24, [], { now, fresh: false });
+  assert.deepEqual([stale.state, stale.t], ['stale', now + 12 * 60_000], 'bez čerstvých dat se ukáže naposledy známý čas');
+  assert.equal(pinStatus(pin24, [], { now: now + 20 * 60_000, fresh: false }).state, 'done', 'a po dlouhé době se zahodí i bez dat');
+});
+
+test('pinStatus: bez ID spoje se spoj pozná podle linky, cíle a plánovaného času', () => {
+  const d = tripDep(10, { trip: null });
+  const pin = makePin(infoOf(d));
+  assert.equal(pinStatus(pin, [d], { now }).state, 'ok');
+  assert.equal(pinStatus(pin, [{ ...d, scheduled: at(20) }], { now: now + 2 * 60_000 }).state, 'missing');
+});
+
+test('odpočet připnutého spoje: minuty, pod dvě minuty m:ss, odjíždí', () => {
+  assert.equal(countdownExact(now + 12 * 60_000 + 5_000, now), 'za 12 min');
+  assert.equal(countdownExact(now + 83_000, now), '1:23');
+  assert.equal(countdownExact(now + 9_000, now), '0:09');
+  assert.equal(countdownExact(now - 1000, now), 'odjíždí');
+});
+
+test('řádky nesou ID spoje a plánovaný čas (kvůli připnutí)', () => {
+  const g = groupDepartures(bulovka, [dep('U54Z1P', '24', 6, 'Spořilov', { trip: '24_1', scheduled: at(6) })], noFavs, { now });
+  assert.equal(g.find((x) => x.key === 'U54Z1P').rows[0].times[0].trip, '24_1');
+  assert.equal(g.find((x) => x.key === 'U54Z1P').rows[0].times[0].stopId, 'U54Z1P');
+  const rows = flatDepartures(bulovka, [dep('U54Z1P', '24', 6, 'Spořilov', { trip: '24_1' })], noFavs, { now });
+  assert.deepEqual([rows[0].trip, rows[0].stopId], ['24_1', 'U54Z1P']);
 });

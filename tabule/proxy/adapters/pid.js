@@ -102,6 +102,7 @@ export function normalizePid(body) {
       platform: d.stop?.platform_code ?? null,
       line: String(d.route?.short_name ?? '?'),
       type: routeType(d.route?.type),
+      trip: d.trip?.id ?? null,
       headsign: d.trip?.headsign ?? '',
       scheduled: d.departure_timestamp?.scheduled ?? null,
       predicted: realtime ? d.departure_timestamp?.predicted ?? null : null,

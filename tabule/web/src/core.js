@@ -91,7 +91,7 @@ function mergeRows(deps, stop, favs, now) {
       row = { line: d.line, type: d.type, headsign: d.headsign, night: d.night, favLine: favs.lines.has(lineKey(stop, d.line)), times: [] };
       rows.set(key, row);
     }
-    row.times.push({ t, realtime: d.realtime, delay: d.delay, canceled: d.canceled });
+    row.times.push({ t, realtime: d.realtime, delay: d.delay, canceled: d.canceled, trip: d.trip ?? null, scheduled: d.scheduled, stopId: d.stop });
   }
   const out = [...rows.values()];
   for (const row of out) {
@@ -162,7 +162,7 @@ export function flatDepartures(node, departures, favs, { now = Date.now(), onlyF
     const favLine = favs.lines.has(lineKey(stop, d.line));
     const favStop = favs.stops.has(stopKey(stop));
     if (onlyFavs && !favLine && !favStop) continue;
-    rows.push({ stop, key: stopKey(stop), line: d.line, type: d.type, headsign: d.headsign, night: d.night, favLine, favStop, t, realtime: d.realtime, delay: d.delay, canceled: d.canceled });
+    rows.push({ stop, key: stopKey(stop), line: d.line, type: d.type, headsign: d.headsign, night: d.night, favLine, favStop, t, realtime: d.realtime, delay: d.delay, canceled: d.canceled, trip: d.trip ?? null, scheduled: d.scheduled, stopId: d.stop });
   }
   return rows.sort((a, b) => a.t - b.t).slice(0, limit);
 }
@@ -171,6 +171,51 @@ export function flatDepartures(node, departures, favs, { now = Date.now(), onlyF
 export function placeOf(node, name) {
   const part = node.x?.find((p) => p[2] === name);
   return { id: node.id, name, lat: part ? part[0] : node.lat, lon: part ? part[1] : node.lon };
+}
+
+// ---------- připnuté spoje ----------
+// Připnutý spoj = jeden konkrétní odjezd (sloupek + ID spoje z Golemia; bez ID linka, cíl a plánovaný čas).
+
+export const pinId = (d) => `${d.stopId ?? d.stop}|${d.trip ?? `${d.line}>${d.headsign}@${d.scheduled}`}`;
+
+export function makePin(info) {
+  return {
+    id: pinId(info), stopId: info.stopId, tripId: info.trip ?? null, line: info.line, type: info.type, headsign: info.headsign,
+    night: Boolean(info.night), label: info.label, scheduled: info.scheduled, scheduledMs: Date.parse(info.scheduled),
+    lastT: info.t, addedAt: Date.now(),
+  };
+}
+
+const sameTrip = (d, pin) => d.stop === pin.stopId && (pin.tripId ? d.trip === pin.tripId : d.line === pin.line && d.headsign === pin.headsign && d.scheduled === pin.scheduled);
+
+// Stav připnutého spoje podle čerstvých odjezdů z jeho zastávky.
+//   ok        jede, t = skutečný (předpovězený) odjezd
+//   canceled  Golemio spoj označilo za zrušený (zůstane 10 min po plánovaném čase)
+//   missing   zmizel z tabule dřív, než měl odjet: zrušen, nebo vypadl z dat (ověřit u dopravce)
+//   stale     nemáme čerstvá data (offline, chyba): ukazuje se naposledy známý čas
+//   done      odjel (nebo zrušený už je dávno po čase) = připnutí se zahodí
+// `fresh` = v poslední době se data pro tuto zastávku podařilo stáhnout.
+export function pinStatus(pin, departures, { now = Date.now(), fresh = true } = {}) {
+  const d = departures.find((x) => sameTrip(x, pin));
+  if (d && fresh) {
+    const t = depTime(d);
+    const scheduled = Date.parse(d.scheduled);
+    if (d.canceled) return now > scheduled + 10 * 60_000 ? { state: 'done' } : { state: 'canceled', t: scheduled, scheduled };
+    if (t < now - 20_000) return { state: 'done' }; // odpočet došel na nulu a uplynulo 20 s
+    return { state: 'ok', t, scheduled, delay: d.delay, realtime: d.realtime };
+  }
+  const last = pin.lastT ?? pin.scheduledMs;
+  if (!fresh) return now > last + 5 * 60_000 ? { state: 'done' } : { state: 'stale', t: last, scheduled: pin.scheduledMs };
+  if (now >= last - 45_000) return { state: 'done' }; // odjel: z tabule mizí v čase odjezdu
+  return { state: 'missing', t: last, scheduled: pin.scheduledMs };
+}
+
+// Přesný odpočet pro připnutý spoj: "za 12 min", pod dvě minuty "1:23", "odjíždí".
+export function countdownExact(t, now = Date.now()) {
+  const sec = Math.floor((t - now) / 1000);
+  if (sec <= 0) return 'odjíždí';
+  if (sec < 120) return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  return `za ${Math.floor(sec / 60)} min`;
 }
 
 // Časy jednoho řádku k zobrazení: první "2 min" (nebo hodina odjezdu, když je za víc než hodinu),

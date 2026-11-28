@@ -85,6 +85,12 @@ Se skutečnými daty: `GOLEMIO_API_KEY=… npm run dev:proxy` (klíč zdarma po 
 - záloha: v patičce „Zálohovat“ uloží oblíbené, uložená místa a zobrazení do souboru `odjezdy-zaloha-RRRR-MM-DD.json`
   (na telefonu přes „Sdílet“ → Soubory), „Obnovit ze zálohy“ je načte zpět a přidá k těm, které v aplikaci už jsou.
   Záloha se hodí při změně adresy aplikace, při přechodu ze Safari na aplikaci na ploše a kdyby prohlížeč smazal data
+- detail odjezdu: klepnutí na čas nebo řádek ukáže jízdní řád, skutečný odjezd, zpoždění a „Připnout“
+- připnutý spoj: podržení času ho připne do pruhu nahoře (nejvýš 6). Pruh ukazuje odpočet do skutečného odjezdu
+  (pod dvě minuty `m:ss`), zpoždění, „zrušeno“ (Golemio označí spoj), „zmizel z tabule“ (zmizel dřív, než měl odjet)
+  a po odjezdu se sám zahodí. Odjezdy z připnuté zastávky se stahují zvlášť, i když jsi jinde. Funguje jen při
+  otevřené aplikaci; notifikace by potřebovaly server (viz plán v dokumentu)
+- legenda dole: ● živě, kurzíva = podle řádu, horní index `+2` = zpoždění v minutách (v čase už započítané)
 - bez sítě poslední data s časem; zakázaná poloha → hledání zastávky; prázdný stav „nic neodjíždí“
 - poslední poloha a zastávka se ukáže hned při otevření, GPS ji pak upřesní
 

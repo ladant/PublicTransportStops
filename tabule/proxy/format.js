@@ -10,6 +10,7 @@
 //     platform: "A" | null,
 //     line: "4",
 //     type: "tram" | "metro" | "bus" | "train" | "trolleybus" | "ferry" | "funicular" | "other",
+//     trip: "24_9985_261128" | null,   // ID konkrétního spoje v daný den (Golemio trip.id)
 //     headsign: "Čechovo náměstí",
 //     scheduled: ISO,                  // odjezd podle jízdního řádu
 //     predicted: ISO | null,           // odhad s ohledem na zpoždění

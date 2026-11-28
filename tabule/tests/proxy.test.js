@@ -13,10 +13,12 @@ test('normalizePid: sjednocený formát, živě vs. podle řádu, odřeknuté', 
   const d = normalizePid(golemio);
   assert.equal(d.length, 3, 'odjezd bez času vypadne');
   assert.deepEqual(d[0], {
-    stop: 'U1040Z1P', platform: 'A', line: '9', type: 'tram', headsign: 'Nákladové nádraží Žižkov',
+    stop: 'U1040Z1P', platform: 'A', line: '9', type: 'tram', trip: '9_1234_261128', headsign: 'Nákladové nádraží Žižkov',
     scheduled: '2026-11-28T12:02:00+01:00', predicted: '2026-11-28T12:03:30+01:00',
     delay: 90, realtime: true, canceled: false, night: false,
   });
+  assert.equal(d[1].trip, 'B_77');
+  assert.equal(d[2].trip, null, 'bez ID spoje');
   assert.equal(d[1].type, 'metro');
   assert.equal(d[1].realtime, false);
   assert.equal(d[1].predicted, null);

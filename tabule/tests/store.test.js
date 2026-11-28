@@ -47,3 +47,19 @@ test('záloha a obnovení přes store', () => {
   assert.equal(JSON.parse(mem.get('tabule:v1')).places.some((p) => p.id === 999), true, 'uloženo');
   assert.equal(store.importBackup('nesmysl').ok, false);
 });
+
+test('připnuté spoje: nejvýš 6, bez duplicit, odepnutí, úprava', () => {
+  const pin = (i) => ({ id: `S|t${i}`, stopId: 'S', line: '3', headsign: 'X', lastT: 1 });
+  assert.deepEqual(store.pins, []);
+  assert.equal(store.addPin(pin(1)), true);
+  assert.equal(store.addPin(pin(1)), false, 'už je připnutý');
+  for (let i = 2; i <= 8; i++) store.addPin(pin(i));
+  assert.equal(store.pins.length, 6);
+  assert.equal(store.pins.at(-1).id, 'S|t8', 'nejstarší se vytlačí');
+  store.updatePin('S|t8', { lastT: 99 });
+  assert.equal(store.pins.at(-1).lastT, 99);
+  store.removePin('S|t8');
+  assert.equal(store.pins.some((p) => p.id === 'S|t8'), false);
+  assert.equal(JSON.parse(mem.get('tabule:v1')).pins.length, 5, 'uloženo');
+  assert.equal('pins' in store.exportBackup(), false, 'připnuté spoje se nezálohují');
+});
