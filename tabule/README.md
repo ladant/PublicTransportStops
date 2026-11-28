@@ -91,6 +91,10 @@ Se skutečnými daty: `GOLEMIO_API_KEY=… npm run dev:proxy` (klíč zdarma po 
   a po odjezdu se sám zahodí. Odjezdy z připnuté zastávky se stahují zvlášť, i když jsi jinde. Funguje jen při
   otevřené aplikaci; notifikace by potřebovaly server (viz plán v dokumentu)
 - legenda dole: ● živě, kurzíva = podle řádu, horní index `+2` = zpoždění v minutách (v čase už započítané)
+- instalace na plochu: vynutit ji nejde, aplikace pomáhá. Android / Chromium: tlačítko „Nainstalovat“ (systémový dialog,
+  po události `beforeinstallprompt`). iPhone: návod „Sdílet → Přidat na plochu“ s upozorněním na zálohu oblíbených.
+  Banner se dá zavřít a vrací se po 30 dnech, odkaz „Přidat na plochu“ v patičce funguje vždy; z plochy se nic nenabízí.
+  PNG ikony (180, 192, 512, maskable) jsou v `web/public/icons`, vyrenderované `node scripts/build-icons.mjs`
 - bez sítě poslední data s časem; zakázaná poloha → hledání zastávky; prázdný stav „nic neodjíždí“
 - poslední poloha a zastávka se ukáže hned při otevření, GPS ji pak upřesní
 

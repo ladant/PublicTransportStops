@@ -131,3 +131,11 @@ main { flex: 1; padding: 0 12px; touch-action: pan-y; }
 .sh-actions { display: flex; gap: 8px; }
 .sh-actions button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 1rem; }
 .sh-actions .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+.install { margin: 0 12px 8px; padding: 10px 12px; background: var(--card); border-radius: 12px; box-shadow: inset 3px 0 0 var(--accent); font-size: .9rem; }
+.install b { display: block; margin-bottom: 2px; }
+.install p { margin: 0 0 8px; color: var(--muted); }
+.install .row { display: flex; gap: 8px; }
+.install button { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: .9rem; }
+.install button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.install .ico { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--fg); white-space: nowrap; }

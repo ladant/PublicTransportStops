@@ -5,6 +5,7 @@ import {
 } from './core.js';
 import { store } from './store.js';
 import { backupFileName } from './backup.js';
+import { installHint, isIos } from './install.js';
 
 const API = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '');
 const REFRESH_MS = 25_000;
@@ -474,6 +475,51 @@ $('restore-file').addEventListener('change', async (e) => {
   render();
 });
 
+// ---------- instalace na plochu ----------
+
+let installEvent = null; // událost beforeinstallprompt (Android / Chromium), jen po ní jde ukázat systémový dialog
+let installForced = false;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+function renderInstall() {
+  const kind = installHint({
+    standalone: standalone(), ios: isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints),
+    canPrompt: Boolean(installEvent), dismissedAt: store.installDismissedAt, forced: installForced,
+  });
+  $('install-link').hidden = standalone();
+  const el = $('install');
+  el.hidden = !kind;
+  if (!kind) { el.innerHTML = ''; return; }
+  const close = (label) => `<button data-install="dismiss">${label}</button>`;
+  if (kind === 'prompt') {
+    el.innerHTML = `<b>Nainstalovat aplikaci</b><p>Spustíte ji z plochy jako běžnou aplikaci, bez prohlížeče.</p>
+      <div class="row"><button class="primary" data-install="go">Nainstalovat</button>${close('Později')}</div>`;
+  } else if (kind === 'ios') {
+    el.innerHTML = `<b>Přidat na plochu</b>
+      <p>Klepněte na <span class="ico">Sdílet</span> (čtvereček se šipkou) a zvolte <span class="ico">Přidat na plochu</span>.
+      Oblíbené nastavené tady se do aplikace z plochy nemusí přenést samy: použijte dole Zálohovat a pak Obnovit ze zálohy.</p>
+      <div class="row">${close('Rozumím')}</div>`;
+  } else {
+    el.innerHTML = `<b>Přidat na plochu</b>
+      <p>V nabídce prohlížeče zvolte „Instalovat aplikaci“ nebo „Přidat na plochu“.</p><div class="row">${close('Zavřít')}</div>`;
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvent = null; installForced = false; flash('Aplikace je nainstalovaná.'); renderInstall(); });
+
+$('install-link').addEventListener('click', () => { installForced = true; renderInstall(); });
+$('install').addEventListener('click', async (e) => {
+  const act = e.target.closest('[data-install]')?.dataset.install;
+  if (act === 'dismiss') { store.installDismissedAt = Date.now(); installForced = false; renderInstall(); }
+  if (act === 'go' && installEvent) {
+    installEvent.prompt();
+    await installEvent.userChoice.catch(() => {});
+    installEvent = null; // událost jde použít jen jednou
+    renderInstall();
+  }
+});
+
 // ---------- ovládání ----------
 
 $('search-btn').addEventListener('click', () => openSearch($('search').hidden));
@@ -573,6 +619,7 @@ window.addEventListener('online', refreshAll);
 
 (async () => {
   render();
+  renderInstall();
   try {
     await loadStops();
   } catch {

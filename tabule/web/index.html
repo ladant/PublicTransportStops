@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#14181f">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
@@ -31,6 +31,7 @@
     <button id="reload" class="tool" aria-label="Obnovit">⟳</button>
   </div>
   <div id="places" class="places" hidden></div>
+  <div id="install" class="install" hidden></div>
   <div id="pins" class="pins" hidden aria-label="Připnuté spoje"></div>
 
   <div id="search" class="search" hidden>
@@ -45,7 +46,8 @@
   <footer class="foot">
     <div>Data © PID / Golemio · <span id="status"></span></div>
     <p class="legend"><span class="dg">●</span> živě · <i>kurzíva</i> podle jízdního řádu · <sup>+2</sup> zpoždění v minutách, v čase už započítané<br>Klepnutím na spoj uvidíte detail, podržením ho připnete nahoru.</p>
-    <div class="backup">Oblíbené:
+    <div class="backup"><button id="install-link" class="linkbtn">Přidat na plochu</button> ·
+      Oblíbené:
       <button id="backup-btn" class="linkbtn">Zálohovat</button> ·
       <button id="restore-btn" class="linkbtn">Obnovit ze zálohy</button>
       <input id="restore-file" type="file" accept=".json,application/json" hidden>
